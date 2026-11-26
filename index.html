@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prompt Engine</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:sans-serif}
+body{background:#0a0a0f;color:#fff;min-height:100vh}
+.banner{text-align:center;padding:50px 20px 30px;background:linear-gradient(45deg,#ff0055,#7a00ff,#00d4ff,#00ff88,#ffcc00,#ff0055);background-size:400% 400%;animation:c 8s ease infinite}
+@keyframes c{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.banner h1{font-size:52px;letter-spacing:3px}
+.banner p{margin-top:8px;opacity:.9}
+.container{max-width:800px;margin:0 auto;padding:20px}
+.select-box{background:#1a1a25;padding:16px;border-radius:14px}
+select{width:100%;padding:12px;border-radius:10px;background:#2a2a3a;color:#fff;border:1px solid #444;font-size:15px;margin-top:8px}
+#chat{display:flex;flex-direction:column;gap:14px;margin-top:20px}
+.user-box{align-self:flex-end;background:#2b6cff;padding:12px 16px;border-radius:16px 16px 4px 16px;max-width:85%;white-space:pre-wrap}
+.ai-box{align-self:flex-start;background:#1a1a25;border:1px solid #333;border-radius:16px;width:100%;overflow:hidden}
+.ai-header{padding:10px 14px;background:#222233;color:#00ff88;font-size:13px}
+.ai-content{padding:16px;font-family:monospace;white-space:pre-wrap;line-height:1.7;font-size:14px;min-height:40px}
+.copy-btn{margin:0 12px 12px auto;display:block;background:#00ff88;color:#000;border:none;padding:8px 18px;border-radius:20px;font-weight:700;cursor:pointer}
+.input-area{display:flex;gap:10px;margin-top:20px}
+input{flex:1;padding:14px;border-radius:30px;background:#1a1a25;color:#fff;border:1px solid #444;outline:none}
+#sendBtn{background:#fff;color:#000;border:none;padding:0 26px;border-radius:30px;font-weight:800;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="banner"><h1>PROMPT ENGINE</h1><p>যেকোনো AI এর জন্য সুন্দর Prompt বানাও</p></div>
+<div class="container">
+<div class="select-box"><label>Select Optimization Model - কোন মডেলের জন্য Prompt চাও?</label><select id="targetModel"><option>ChatGPT</option><option>DeepSeek V4.1 Flash</option><option>Qwen 3.8 MAX</option><option>MiniMax M3.1 Flash</option><option>Gemini</option><option>Claude</option><option>Midjourney / Image AI</option><option>DALL-E / Image Generation</option></select></div>
+<div id="chat"></div>
+<div class="input-area"><input id="userInput" placeholder="যেমন: বিড়ালের ছবির জন্য prompt চাই..."><button id="sendBtn">Send</button></div>
+<p style="text-align:center;color:#666;font-size:12px;margin-top:12px">Powered by DeepSeek V4.1 Flash via APInex</p>
+</div>
+<script>
+// এখানে তোমার API KEY বসাবে
+const MY_API_KEY = "sk-apxe1e3fe2c9f42f7a6dd0e265751b21f4da15a1ca3ad9bef1";
+async function send(){
+const text=document.getElementById('userInput').value.trim();
+if(!text) return;
+if(MY_API_KEY.length<10){alert("বাবু, চাবির জায়গায় তোমার API Key বসাও!");return;}
+const target=document.getElementById('targetModel').value;
+const chat=document.getElementById('chat');
+const u=document.createElement('div');u.className='user-box';u.textContent=text;chat.appendChild(u);
+document.getElementById('userInput').value='';
+const ai=document.createElement('div');ai.className='ai-box';
+ai.innerHTML='<div class="ai-header">Prompt Engine - For '+target+'</div><div class="ai-content">লিখছি...</div><button class="copy-btn" style="display:none">Copy Prompt</button>';
+chat.appendChild(ai);
+const contentEl=ai.querySelector('.ai-content');
+const copyBtn=ai.querySelector('.copy-btn');
+let fullText="";
+try{
+const res=await fetch("https://api.apinex.bond/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+MY_API_KEY},body:JSON.stringify({model:"free/deepseek-v4.1-flash",messages:[{role:"system",content:"You are Prompt Engine. You ONLY create prompts. User selected optimization model is "+target+". Create ONE perfect detailed prompt optimized specifically for "+target+". Output ONLY the prompt. No extra explanation."},{role:"user",content:text}]})});
+const data=await res.json();
+if(data.error){fullText="Error: "+data.error.message;}
+else if(data.choices && data.choices[0] && data.choices[0].message){fullText=data.choices[0].message.content;}
+else{fullText="Server থেকে উত্তর আসেনি বাবু, আবার চেষ্টা করো।";}
+}catch(e){fullText="Server এ connect হচ্ছে না বাবু, Key টা আর Net টা দেখো।";}
+contentEl.textContent="";
+const words=fullText.split(" ");
+let i=0;
+const t=setInterval(()=>{if(i<words.length){contentEl.textContent+=words[i]+" ";i++;window.scrollTo({top:document.body.scrollHeight});}else{clearInterval(t);copyBtn.style.display="block";copyBtn.onclick=()=>{navigator.clipboard.writeText(fullText);copyBtn.textContent="Copied!";setTimeout(()=>{copyBtn.textContent="Copy Prompt";},1500);};}},60);
+}
+document.getElementById('sendBtn').onclick=send;
+document.getElementById('userInput').addEventListener('keydown',function(e){if(e.key==='Enter')send();});
+</script>
+</body>
+</html>
